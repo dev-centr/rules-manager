@@ -1,2 +1,3 @@
+.Rules Manager
 * xref:index.adoc[Overview]
 * xref:how-to-install.adoc[Install]
