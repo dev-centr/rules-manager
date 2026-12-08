@@ -71,15 +71,32 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: dev-centr/app-essentials
+          ref: v0.1.0
+          path: .tools/app-essentials
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
       - uses: actions/download-artifact@v8
         with:
           pattern: rulesd-*
           path: artifacts
           merge-multiple: true
-      - name: Collect release assets
+      - name: Collect release assets & emit latest.json
         run: |
           mkdir -p release
           find artifacts -type f \( -name '*.zip' -o -name '*.tar.gz' \) -exec cp {} release/ \;
+          TAG="${{ github.ref_name }}"
+          VER="${TAG#v}"
+          node .tools/app-essentials/scripts/emit-update-feed.mjs \
+            --app rules-manager \
+            --version "$VER" \
+            --repo dev-centr/rules-manager \
+            --tag "$TAG" \
+            --dir release \
+            --out release
           ls -la release/
       - uses: softprops/action-gh-release@v3
         with:

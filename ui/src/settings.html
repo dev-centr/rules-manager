@@ -42,6 +42,37 @@
     <button id="refresh">Refresh status</button>
     <button id="compose">Compose now</button>
     <pre id="out">…</pre>
+    <hr style="border:none;border-top:1px solid #334155;margin:1.25rem 0;" />
+    <div id="updates-diagnostics-host">Loading…</div>
+    <script>
+      (async () => {
+        const { ipcRenderer } = require("electron");
+        const path = require("node:path");
+        const { pathToFileURL } = require("node:url");
+        const { mountUpdatesDiagnosticsPanel } = await import(
+          pathToFileURL(path.resolve(__dirname, "../node_modules/@dev-centr/configui-web/dist/dom.js")).href
+        );
+        const bridge = {
+          getSnapshot: () => ipcRenderer.invoke("app-essentials:get-snapshot"),
+          checkForUpdates: () => ipcRenderer.invoke("app-essentials:check-for-updates"),
+          installUpdate: () => ipcRenderer.invoke("app-essentials:install-update"),
+          setAutoCheck: (v) => ipcRenderer.invoke("app-essentials:set-auto-check", v),
+          setVerboseLogging: (v) => ipcRenderer.invoke("app-essentials:set-verbose-logging", v),
+          copyDebugInfo: () => ipcRenderer.invoke("app-essentials:copy-debug-info"),
+          exportDebugDump: (dest) => ipcRenderer.invoke("app-essentials:export-debug-dump", dest),
+          openLogFile: () => ipcRenderer.invoke("app-essentials:open-log-file"),
+          openLogsFolder: () => ipcRenderer.invoke("app-essentials:open-logs-folder"),
+          openExternal: (url) => ipcRenderer.invoke("app-essentials:open-external", url),
+        };
+        const host = document.getElementById("updates-diagnostics-host");
+        if (host) {
+          mountUpdatesDiagnosticsPanel(host, {
+            bridge,
+            onOpenExternal: (url) => bridge.openExternal(url),
+          });
+        }
+      })();
+    </script>
     <script>
       const http = require("http");
       const out = document.getElementById("out");

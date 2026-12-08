@@ -6,6 +6,7 @@ const http = require("http");
 const IPC_PORT = process.env.RULESD_PORT || 17355;
 let tray = null;
 let settingsWin = null;
+let lastDaemonStatus = "unknown";
 
 function ipcGet(pathname) {
   return new Promise((resolve, reject) => {
@@ -72,9 +73,11 @@ async function refreshMenu() {
   try {
     const st = await ipcGet("/status");
     statusLabel = `Status: ${st.status}${st.dirty ? " (dirty)" : ""} · ${st.profile || "?"}`;
+    lastDaemonStatus = `${st.status} · profile=${st.profile || "?"}`;
     if (st.error) statusLabel += ` · err: ${st.error}`;
   } catch {
     /* leave unreachable */
+    lastDaemonStatus = "unreachable";
   }
 
   const login = app.getLoginItemSettings ? app.getLoginItemSettings() : { openAtLogin: false };
@@ -166,10 +169,10 @@ function openSettings() {
     return;
   }
   settingsWin = new BrowserWindow({
-    width: 520,
-    height: 420,
+    width: 680,
+    height: 700,
     webPreferences: { nodeIntegration: true, contextIsolation: false },
-    title: "Rules Manager",
+    title: "Rules Manager — Settings, Updates & Diagnostics",
   });
   settingsWin.loadFile(path.join(__dirname, "settings.html"));
   settingsWin.on("closed", () => {
@@ -177,8 +180,18 @@ function openSettings() {
   });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (process.platform === "darwin" && app.dock) app.dock.hide();
+
+  const { initElectronAppEssentials } = await import("@devcentr/app-essentials/electron");
+  initElectronAppEssentials(require("electron"), {
+    appId: "rules-manager",
+    appName: "Rules Manager",
+    version: "0.1.0",
+    repoSlug: "dev-centr/rules-manager",
+    toolkit: "Electron + rulesd",
+    daemonStatusProvider: () => lastDaemonStatus,
+  });
 
   tray = new Tray(trayIcon());
   if (process.platform === "darwin") {

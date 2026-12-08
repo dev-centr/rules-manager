@@ -3,6 +3,7 @@
 
 == Unreleased
 
+* Diagnostics & updates: integrated `@devcentr/app-essentials/electron` and `@dev-centr/configui-web/dom` in the Electron settings HUD (`Updates & Diagnostics`) with verified self-update (`rulesd` status + pre-apply stop), rotating logs, redacted debug copy/export, and `latest.json` release feed generation.
 * Docs: Antora component (`rules-manager`) with overview + install pages for the org docs hub.
 * Docs/config: drop personal-fork paths and hostnames from public README, install guide, and defaults.
 * CI: tagged releases now publish `rulesd` builds (Linux/macOS `.tar.gz`, Windows `.zip`) to a GitHub Release; workflow artifacts still expire after 1 day.
