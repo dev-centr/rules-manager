@@ -9,6 +9,7 @@ import std.stdio : stderr;
 import rulesd.compose : composeOnce, patchGlobalFromComposed, patchMachineFromComposed;
 import rulesd.config : RulesConfig, resolveProfileId;
 import rulesd.markers : parseComposed;
+import rulesd.sync : syncAllRepos;
 import std.file : readText;
 import std.path : buildPath;
 
@@ -61,11 +62,21 @@ void runWatchLoop(RulesConfig cfg, string hostname, bool delegate() shouldStop)
     bool ignoreRulesOnce = false;
     bool ignoreOverlayOnce = false;
 
+    // Initial sync check + presence state file write
+    syncAllRepos(cfg);
+    auto lastSyncAt = Clock.currTime;
+
     while (!shouldStop())
     {
         Thread.sleep(cfg.debounceMs.msecs);
         try
         {
+            auto now = Clock.currTime;
+            if ((now - lastSyncAt).total!"seconds" >= cfg.syncIntervalSec)
+            {
+                syncAllRepos(cfg);
+                lastSyncAt = now;
+            }
             auto r = stampOf(rulesPath);
             auto o = stampOf(overlayPath);
             auto c = stampOf(cfg.composedPath);

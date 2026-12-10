@@ -11,6 +11,7 @@ import std.string : startsWith;
 
 import rulesd.compose : composeOnce;
 import rulesd.config : RulesConfig;
+import rulesd.sync : gSyncStatuses, stateFilePath, syncAllRepos, syncStatusesToJson;
 import rulesd.watch : gWatchState;
 
 /**
@@ -99,6 +100,19 @@ private void handleClient(Socket client, RulesConfig cfg, string hostname)
                 "error": JSONValue(gWatchState.lastError.length ? gWatchState.lastError : ""),
                 "rules_repo": JSONValue(cfg.rulesRepoPath),
                 "composed": JSONValue(cfg.composedPath),
+                "auto_push": JSONValue(cfg.autoPush),
+                "state_file": JSONValue(stateFilePath()),
+                "sync": syncStatusesToJson(gSyncStatuses),
+            ]);
+        }
+        else if (path.startsWith("/sync") && (method == "POST" || method == "GET"))
+        {
+            auto synced = syncAllRepos(cfg);
+            body = JSONValue([
+                "ok": JSONValue(true),
+                "auto_push": JSONValue(cfg.autoPush),
+                "state_file": JSONValue(stateFilePath()),
+                "sync": syncStatusesToJson(synced),
             ]);
         }
         else if (path.startsWith("/compose") && (method == "POST" || method == "GET"))

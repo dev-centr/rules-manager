@@ -70,11 +70,21 @@ function trayIcon() {
 
 async function refreshMenu() {
   let statusLabel = "rulesd: unreachable";
+  let syncLabel = "Sync: unknown";
   try {
     const st = await ipcGet("/status");
     statusLabel = `Status: ${st.status}${st.dirty ? " (dirty)" : ""} · ${st.profile || "?"}`;
     lastDaemonStatus = `${st.status} · profile=${st.profile || "?"}`;
     if (st.error) statusLabel += ` · err: ${st.error}`;
+    const repos = Array.isArray(st.sync) ? st.sync : [];
+    const errs = repos.filter((r) => r.state === "error").length;
+    const ahead = repos.filter((r) => r.ahead > 0).length;
+    const dirty = repos.filter((r) => r.dirty).length;
+    if (repos.length === 0) syncLabel = "Sync: no rules repos";
+    else if (errs) syncLabel = `Sync: ${errs} error(s) · ${repos.length} repo(s)`;
+    else if (ahead) syncLabel = `Sync: ${ahead} ahead${st.auto_push ? " (auto-push)" : ""}`;
+    else if (dirty) syncLabel = `Sync: ${dirty} dirty · ${repos.length} repo(s)`;
+    else syncLabel = `Sync: ${repos.length} repo(s) in sync${st.auto_push ? " (auto-push)" : ""}`;
   } catch {
     /* leave unreachable */
     lastDaemonStatus = "unreachable";
@@ -85,6 +95,7 @@ async function refreshMenu() {
   const template = [
     { label: "Rules Manager", enabled: false },
     { label: statusLabel, enabled: false },
+    { label: syncLabel, enabled: false },
     { type: "separator" },
     {
       label: "Compose now",
@@ -94,6 +105,19 @@ async function refreshMenu() {
           dialog.showMessageBox({ message: `Composed ${r.composed}\nprofile=${r.profile}` });
         } catch (e) {
           dialog.showErrorBox("Compose failed", String(e.message || e));
+        }
+      },
+    },
+    {
+      label: "Sync / Push now",
+      click: async () => {
+        try {
+          const r = await ipcPost("/sync");
+          const lines = (r.sync || []).map((s) => `${s.name}: ${s.state} (ahead ${s.ahead}, behind ${s.behind})`);
+          dialog.showMessageBox({ message: lines.join("\n") || "No rules repos found." });
+          refreshMenu();
+        } catch (e) {
+          dialog.showErrorBox("Sync failed", String(e.message || e));
         }
       },
     },

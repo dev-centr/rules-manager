@@ -17,6 +17,9 @@ struct RulesConfig
     string[string] hostnameMap; // hostname -> profile id
     uint debounceMs = 500;
     ushort ipcPort = 17355;
+    bool autoPush = true;
+    uint syncIntervalSec = 15;
+    string[] syncRepos;
 }
 
 RulesConfig defaultConfig(string codeRoot)
@@ -47,6 +50,15 @@ RulesConfig loadConfig(string path)
         c.debounceMs = j["debounce_ms"].integer.to!uint;
     if ("ipc_port" in j)
         c.ipcPort = cast(ushort) j["ipc_port"].integer;
+    if ("auto_push" in j)
+        c.autoPush = j["auto_push"].boolean;
+    if ("sync_interval_sec" in j)
+        c.syncIntervalSec = j["sync_interval_sec"].integer.to!uint;
+    if ("sync_repos" in j && j["sync_repos"].type == JSONType.array)
+    {
+        foreach (item; j["sync_repos"].array)
+            c.syncRepos ~= item.str;
+    }
     if ("hostname_map" in j)
     {
         foreach (string host, ref val; j["hostname_map"].object)
@@ -71,6 +83,8 @@ void saveConfig(string path, RulesConfig c)
         "active_profile": JSONValue(c.activeProfile),
         "debounce_ms": JSONValue(c.debounceMs),
         "ipc_port": JSONValue(c.ipcPort),
+        "auto_push": JSONValue(c.autoPush),
+        "sync_interval_sec": JSONValue(c.syncIntervalSec),
         "hostname_map": map,
     ]);
     write(path, root.toPrettyString);
